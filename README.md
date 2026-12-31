@@ -33,6 +33,8 @@ The script uses the native Windows HID API (`kernel32.dll` + `hid.dll` + `setupa
 **⚡ Resource usage:** ~0.0-0.1% CPU and ~50-70 MB RAM (a single PowerShell host).
 
 > 🔍 Protocol reference: [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) and [Sapd/HeadsetControl#486](https://github.com/Sapd/HeadsetControl/issues/486). Read-only `GET 0x02` behavior was verified directly on Windows with Cloud III S Wireless.
+>
+> 💡 **Bonus tip:** Check out [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) — a neat web-based tool that lets you configure your Cloud III S Wireless without installing NGENUITY at all, and inspect/test raw device logs. Very handy for owners of this headset!
 
 ---
 
@@ -84,7 +86,7 @@ powershell.exe -WindowStyle Hidden -ExecutionPolicy Bypass -File ".\hyperx-dongl
 2. Click **Create Task...**
 3. 📌 **General tab:**
    - Name: `Cloud3S NGENUITY Dongle Fix`
-   - Optionally check **Run with highest privileges** 🛡️ if NGENUITY requires it.
+   - Optionally check **Run with highest privileges** 🛡️ *(I have this enabled)* if NGENUITY requires it.
 4. ⏰ **Triggers tab:**
    - Click **New...** → **At log on**.
 5. ⚡ **Actions tab:**
@@ -137,6 +139,8 @@ This is an unofficial community workaround not affiliated with HP or HyperX. It 
 **⚡ Витрати ресурсів:** ~0.0-0.1% CPU та ~50-70 МБ RAM.
 
 > 🔍 Протокол взято з відкритих проєктів [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) та [Sapd/HeadsetControl#486](https://github.com/Sapd/HeadsetControl/issues/486) і перевірено на реальній гарнітурі Cloud III S Wireless.
+>
+> 💡 **Корисна порада:** також зверніть увагу на проєкт [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) — це зручний веб-інструмент, який дозволяє налаштовувати Cloud III S Wireless взагалі без встановлення NGENUITY, а також дивитися й тестувати логи. Може стати у пригоді власникам цих навушників!
 
 ---
 
@@ -153,9 +157,9 @@ This is an unofficial community workaround not affiliated with HP or HyperX. It 
 
 ### 🚀 Встановлення та налаштування
 
-#### 1. Вкажи шлях до `NGENUITY3.exe`
+#### 1. Вкажіть шлях до `NGENUITY3.exe`
 
-Відкрий `hyperx-dongle.ps1` і зміни рядок `$AppPath`:
+Відкрийте `hyperx-dongle.ps1` і змініть рядок `$AppPath`:
 
 ```powershell
 $AppPath = "C:\Path\To\NGENUITY3.exe"
@@ -172,9 +176,9 @@ $AppPath = "C:\Path\To\NGENUITY3.exe"
 | `$OffCheckThreshold` | `2` | 🔁 Кількість послідовних перевірок `OFF` перед закриттям NGENUITY3. |
 | `$OrphanCheckThreshold` | `2` | 🧹 Кількість перевірок без `NGENUITY3.exe` перед примусовим завершенням `ngenuity3-srv-*`. |
 
-#### 3. Вимкни власний автозапуск NGENUITY
+#### 3. Вимкніть власний автозапуск NGENUITY
 
-Відключи автозапуск у налаштуваннях самої NGENUITY (або в автозавантаженні Windows), щоб програмою керував лише цей скрипт.
+Відключіть автозапуск у налаштуваннях самої NGENUITY (або в автозавантаженні Windows), щоб програмою керував лише цей скрипт.
 
 #### 4. Тестовий запуск
 
@@ -184,11 +188,11 @@ powershell.exe -WindowStyle Hidden -ExecutionPolicy Bypass -File ".\hyperx-dongl
 
 #### 5. Автозапуск через Планувальник завдань (Task Scheduler)
 
-1. Натисни <kbd>Win</kbd> + <kbd>R</kbd>, введи `taskschd.msc` і натисни **Enter**.
-2. Натисни **Create Task...** (Створити завдання).
+1. Натисніть <kbd>Win</kbd> + <kbd>R</kbd>, введіть `taskschd.msc` і натисніть **Enter**.
+2. Натисніть **Create Task...** (Створити завдання).
 3. 📌 Вкладка **General (Загальні):**
    - Назва: `Cloud3S NGENUITY Dongle Fix`
-   - За потреби познач **Run with highest privileges** 🛡️.
+   - За потреби позначте **Run with highest privileges** 🛡️ *(у мене ця галочка стоїть)*.
 4. ⏰ Вкладка **Triggers (Тригери):**
    - **New...** → **At log on** (Під час входу в систему).
 5. ⚡ Вкладка **Actions (Дії):**
@@ -197,8 +201,8 @@ powershell.exe -WindowStyle Hidden -ExecutionPolicy Bypass -File ".\hyperx-dongl
    - Аргументи: `-WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\Path\To\hyperx-dongle.ps1"`
    - Робоча папка (Start in): `C:\Path\To\`
 6. 🔋 Вкладка **Conditions (Умови):**
-   - Зніми галочку **Start the task only if the computer is on AC power**.
-7. ✅ Натисни **OK**.
+   - Зніміть галочку **Start the task only if the computer is on AC power**.
+7. ✅ Натисніть **OK**.
 
 ---
 
