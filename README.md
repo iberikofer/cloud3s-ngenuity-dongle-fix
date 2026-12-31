@@ -1,49 +1,49 @@
-# cloud3s-ngenuity-dongle-fix
+# 🎧 cloud3s-ngenuity-dongle-fix
 
-Automatic **HyperX Cloud III S Wireless** headset link monitor for Windows that fixes high CPU usage, background crashes, and hanging helper services caused by **HyperX NGENUITY 3 Beta** when using the 2.4 GHz USB dongle.
+Automatic **HyperX Cloud III S Wireless** headset link monitor for Windows that fixes high CPU usage, background crashes, ghost tray icons, and hanging helper services caused by **HyperX NGENUITY 3 Beta** when using the 2.4 GHz USB dongle.
 
-> **Language:** English below · [Українською нижче](#-cloud3s-ngenuity-dongle-fix-українська-версія)
+> 🌐 **Language:** English below · [Українською нижче](#-cloud3s-ngenuity-dongle-fix-українська-версія)
 
 ---
 
-## Problems This Script Solves
+## 🛠️ Problems This Script Solves
 
 When using the **HyperX Cloud III S Wireless** with the 2.4 GHz USB dongle (`VID_03F0&PID_06BE`) and **NGENUITY 3 Beta**:
 
-1. **Dongle stays "connected" even when the headset is off:** Windows keeps the USB dongle and its audio endpoints in `OK` state at all times, so standard PnP/USB watchers cannot tell whether the headset itself is actually powered on.
-2. **High CPU usage & laptop fan noise:** `ngenuity3-srv-audio-engine.exe` in NGENUITY 3 Beta (observed on v1.7.0.0) can spin continuously (~25-30% CPU / *Very high* power usage) even when the headset is off or Mic Monitoring is disabled.
-3. **Orphaned background services after hangs/crashes:** When `NGENUITY3.exe` freezes (*not responding* / `Application Hang`), its 3 helper processes (`ngenuity3-srv-audio-engine`, `ngenuity3-srv-communication-hub`, `ngenuity3-srv-light-engine`) keep running in the background indefinitely.
+1. **📡 Dongle stays "connected" even when the headset is off:** Windows keeps the USB dongle and its audio endpoints in `OK` state at all times, so standard PnP/USB watchers cannot tell whether the headset itself is actually powered on.
+2. **🔥 High CPU usage & laptop fan noise:** `ngenuity3-srv-audio-engine.exe` in NGENUITY 3 Beta (observed on v1.7.0.0) can spin continuously (~25-30% CPU / *Very high* power usage) even when the headset is off or Mic Monitoring is disabled.
+3. **👻 Orphaned services & ghost tray icons:** When `NGENUITY3.exe` freezes (*not responding* / `Application Hang`) or gets force-closed, its 3 helper processes (`ngenuity3-srv-audio-engine`, `ngenuity3-srv-communication-hub`, `ngenuity3-srv-light-engine`) keep running indefinitely and leave duplicate ghost icons in the system tray.
 
-## How It Works
+## ⚙️ How It Works
 
 The script uses the native Windows HID API (`kernel32.dll` + `hid.dll` + `setupapi.dll`) via an embedded C# helper (`Add-Type`) — **no Python, drivers, or third-party packages required**.
 
-1. **Zero idle load when unplugged:** Uses `Win32_DeviceChangeEvent` to react immediately when the USB dongle is plugged in or removed.
-2. **Dynamic USB port detection:** Finds the Cloud III S Wireless vendor-specific HID interface (`VID_03F0&PID_06BE`, `UsagePage = 0x01C0`, `Usage = 0x0001`, 64-byte reports) across any USB port.
-3. **Shared HID polling (every 15 seconds):** Opens the interface in shared read/write mode (`FILE_SHARE_READ | FILE_SHARE_WRITE`) so it works safely alongside a running `NGENUITY3.exe`, and sends a **read-only GET** request (`0C 02 03 01 00 02`) to check the headset wireless link state:
-   - `byte[6] == 0x02` → Headset is **ON** and linked → launches `NGENUITY3.exe` after a short 3-second settle delay.
-   - `byte[6] == 0x00` or `0xFF` → Headset is **OFF** / asleep → after 2 consecutive checks, closes `NGENUITY3.exe` and kills all 3 `ngenuity3-srv-*` services.
+1. **💤 Zero idle load when unplugged:** Uses `Win32_DeviceChangeEvent` to react immediately when the USB dongle is plugged in or removed.
+2. **🔌 Dynamic USB port detection:** Finds the Cloud III S Wireless vendor-specific HID interface (`VID_03F0&PID_06BE`, `UsagePage = 0x01C0`, `Usage = 0x0001`, 64-byte reports) across any USB port.
+3. **🔄 Shared HID polling (every 15 seconds):** Opens the interface in shared read/write mode (`FILE_SHARE_READ | FILE_SHARE_WRITE`) so it works safely alongside a running `NGENUITY3.exe`, and sends a **read-only GET** request (`0C 02 03 01 00 02`) to check the headset wireless link state:
+   - `byte[6] == 0x02` → 🟢 Headset is **ON** and linked → launches `NGENUITY3.exe` after a short 3-second settle delay.
+   - `byte[6] == 0x00` or `0xFF` → 🔴 Headset is **OFF** / asleep → after 2 consecutive checks, closes `NGENUITY3.exe` and kills all 3 `ngenuity3-srv-*` services.
    - Transient timeouts (`ReadError`) are ignored so temporary RF glitches do not accidentally close the app.
-4. **Orphan cleanup:** If `NGENUITY3.exe` exits or crashes while the headset is on, any lingering `ngenuity3-srv-*` helpers are automatically terminated after 2 consecutive checks.
+4. **🧹 Orphan & ghost tray icon cleanup:** If `NGENUITY3.exe` exits or crashes while the headset is on, any lingering `ngenuity3-srv-*` helpers are automatically terminated after 2 consecutive checks. After closing processes, the script sweeps the classic Windows notification tray (`ToolbarWindow32`) to remove dead ghost icons so you don't end up with duplicate icons on relaunch. *(On Windows 11 22H2+, the hidden overflow flyout uses XAML, so only the visible tray area can be swept via classic messages.)*
 
-**Resource usage:** ~0.0-0.1% CPU and ~50-70 MB RAM (a single PowerShell host).
+**⚡ Resource usage:** ~0.0-0.1% CPU and ~50-70 MB RAM (a single PowerShell host).
 
-> Protocol reference: [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) and [Sapd/HeadsetControl#486](https://github.com/Sapd/HeadsetControl/issues/486). Read-only `GET 0x02` behavior was verified directly on Windows with Cloud III S Wireless.
-
----
-
-## Requirements
-
-- Windows 10 or Windows 11 (64-bit)
-- **Windows PowerShell 5.1** (built into Windows) **or** **PowerShell 7+** — both are supported
-- HyperX Cloud III S Wireless (2.4 GHz USB dongle `VID_03F0&PID_06BE`)
-- HyperX NGENUITY 3 Beta installed
-
-> Note: Bluetooth connection is not supported by NGENUITY 3 Beta, so this script only monitors the 2.4 GHz USB dongle.
+> 🔍 Protocol reference: [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) and [Sapd/HeadsetControl#486](https://github.com/Sapd/HeadsetControl/issues/486). Read-only `GET 0x02` behavior was verified directly on Windows with Cloud III S Wireless.
 
 ---
 
-## Installation & Configuration
+## 📋 Requirements
+
+- 🪟 Windows 10 or Windows 11 (64-bit)
+- 💻 **Windows PowerShell 5.1** (built into Windows) **or** **PowerShell 7+** — both are supported
+- 🎧 HyperX Cloud III S Wireless (2.4 GHz USB dongle `VID_03F0&PID_06BE`)
+- 🎛️ HyperX NGENUITY 3 Beta installed
+
+> ℹ️ Note: Bluetooth connection is not supported by NGENUITY 3 Beta, so this script only monitors the 2.4 GHz USB dongle.
+
+---
+
+## 🚀 Installation & Configuration
 
 ### 1. Edit the path to `NGENUITY3.exe`
 
@@ -59,10 +59,10 @@ At the top of `hyperx-dongle.ps1`:
 
 | Variable | Default | Description |
 | :--- | :---: | :--- |
-| `$PollIntervalSeconds` | `15` | Seconds between HID link checks when dongle is plugged in. |
-| `$HeadsetConnectDelaySeconds` | `3` | Wait time after headset powers ON before launching `NGENUITY3.exe`. |
-| `$OffCheckThreshold` | `2` | Consecutive `OFF` checks required before closing NGENUITY3. |
-| `$OrphanCheckThreshold` | `2` | Consecutive checks without `NGENUITY3.exe` before killing leftover `ngenuity3-srv-*` processes. |
+| `$PollIntervalSeconds` | `15` | ⏱️ Seconds between HID link checks when dongle is plugged in. |
+| `$HeadsetConnectDelaySeconds` | `3` | ⏳ Wait time after headset powers ON before launching `NGENUITY3.exe`. |
+| `$OffCheckThreshold` | `2` | 🔁 Consecutive `OFF` checks required before closing NGENUITY3. |
+| `$OrphanCheckThreshold` | `2` | 🧹 Consecutive checks without `NGENUITY3.exe` before killing leftover `ngenuity3-srv-*` processes. |
 
 ### 3. Disable NGENUITY's own autostart
 
@@ -76,25 +76,25 @@ powershell.exe -WindowStyle Hidden -ExecutionPolicy Bypass -File ".\hyperx-dongl
 
 ### 5. Autostart via Windows Task Scheduler
 
-1. Press `Win + R`, type `taskschd.msc`, press **Enter**.
+1. Press <kbd>Win</kbd> + <kbd>R</kbd>, type `taskschd.msc`, press **Enter**.
 2. Click **Create Task...**
-3. **General tab:**
+3. 📌 **General tab:**
    - Name: `Cloud3S NGENUITY Dongle Fix`
-   - Optionally check **Run with highest privileges** if NGENUITY requires it.
-4. **Triggers tab:**
+   - Optionally check **Run with highest privileges** 🛡️ if NGENUITY requires it.
+4. ⏰ **Triggers tab:**
    - Click **New...** → **At log on**.
-5. **Actions tab:**
+5. ⚡ **Actions tab:**
    - Action: `Start a program`
    - Program/script: `powershell.exe`
    - Add arguments: `-WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\Path\To\hyperx-dongle.ps1"`
    - Start in: `C:\Path\To\`
-6. **Conditions tab:**
+6. 🔋 **Conditions tab:**
    - Uncheck **Start the task only if the computer is on AC power**.
-7. Click **OK** to save.
+7. ✅ Click **OK** to save.
 
 ---
 
-## Disclaimer
+## ⚠️ Disclaimer
 
 This is an unofficial community workaround not affiliated with HP or HyperX. It sends only read-only HID `GET` commands (`0x01`) and never writes settings or firmware data to your headset or dongle.
 
@@ -102,48 +102,48 @@ This is an unofficial community workaround not affiliated with HP or HyperX. It 
 
 ## 🇺🇦 cloud3s-ngenuity-dongle-fix (Українська версія)
 
-Автоматичний скрипт-монітор підключення навушників **HyperX Cloud III S Wireless** для Windows, який вирішує проблему високого навантаження на процесор, зависань і «осиротілих» фонових сервісів **HyperX NGENUITY 3 Beta** під час роботи через 2.4 ГГц USB-донгл.
+Автоматичний скрипт-монітор підключення навушників **HyperX Cloud III S Wireless** для Windows, який вирішує проблему високого навантаження на процесор, зависань, «мертвих» значків у треї та «осиротілих» фонових сервісів **HyperX NGENUITY 3 Beta** під час роботи через 2.4 ГГц USB-донгл.
 
 ---
 
-### Які проблеми вирішує скрипт
+### 🛠️ Які проблеми вирішує скрипт
 
 Під час використання **HyperX Cloud III S Wireless** через USB-донгл (`VID_03F0&PID_06BE`) з **NGENUITY 3 Beta**:
 
-1. **Донгл завжди «підключений», навіть коли навушники вимкнені:** Windows тримає USB-донгл та аудіопристрої у стані `OK`, тому звичайні скрипти через PnP/USB не можуть зрозуміти, чи увімкнені самі навушники.
-2. **Високе навантаження на CPU і шум кулерів:** сервіс `ngenuity3-srv-audio-engine.exe` у NGENUITY 3 Beta (помічено на версії `1.7.0.0`) здатен постійно забирати ~25-30% процесора (*Very high* power usage) навіть тоді, коли навушники вимкнені або `Mic Monitoring` вимкнений.
-3. **Завислі сервіси після крашу програми:** коли `NGENUITY3.exe` зависає (*not responding* / `Application Hang`), три його сервіси (`ngenuity3-srv-audio-engine`, `ngenuity3-srv-communication-hub`, `ngenuity3-srv-light-engine`) лишаються працювати у фоні годинами.
+1. **📡 Донгл завжди «підключений», навіть коли навушники вимкнені:** Windows тримає USB-донгл та аудіопристрої у стані `OK`, тому звичайні скрипти через PnP/USB не можуть зрозуміти, чи увімкнені самі навушники.
+2. **🔥 Високе навантаження на CPU і шум кулерів:** сервіс `ngenuity3-srv-audio-engine.exe` у NGENUITY 3 Beta (помічено на версії `1.7.0.0`) здатен постійно забирати ~25-30% процесора (*Very high* power usage) навіть тоді, коли навушники вимкнені або `Mic Monitoring` вимкнений.
+3. **👻 Завислі сервіси та дублікати значків у треї:** коли `NGENUITY3.exe` зависає (*not responding* / `Application Hang`) або примусово закривається, три його сервіси (`ngenuity3-srv-audio-engine`, `ngenuity3-srv-communication-hub`, `ngenuity3-srv-light-engine`) лишаються працювати годинами, а в треї лишаються «мертві» іконки (які плодяться при повторному запуску).
 
-### Як це працює
+### ⚙️ Як це працює
 
 Скрипт звертається напряму до штатного Windows HID API (`kernel32.dll`, `hid.dll`, `setupapi.dll`) через вбудований C#-клас (`Add-Type`) - **без Python, драйверів чи сторонніх пакетів**.
 
-1. **Нульове навантаження без донгла:** підписка на `Win32_DeviceChangeEvent` миттєво реагує на вставлення або виймання USB-донгла.
-2. **Динамічний пошук USB-порту:** сам знаходить інтерфейс Cloud III S Wireless (`VID_03F0&PID_06BE`, `UsagePage = 0x01C0`, `Usage = 0x0001`, 64-байтні пакети) у будь-якому USB-порту.
-3. **Спільне HID-опитування (раз на 15 секунд):** відкриває інтерфейс у спільному режимі (`FILE_SHARE_READ | FILE_SHARE_WRITE`), тому не заважає запущеному `NGENUITY3.exe`, і шле **read-only GET-запит** (`0C 02 03 01 00 02`):
-   - `byte[6] == 0x02` → навушники **увімкнені** й підключені → чекає 3 с і запускає `NGENUITY3.exe`.
-   - `byte[6] == 0x00` або `0xFF` → навушники **вимкнені** / сплять → після 2 послідовних перевірок закриває `NGENUITY3.exe` і завершує всі 3 `ngenuity3-srv-*`.
+1. **💤 Нульове навантаження без донгла:** підписка на `Win32_DeviceChangeEvent` миттєво реагує на вставлення або виймання USB-донгла.
+2. **🔌 Динамічний пошук USB-порту:** сам знаходить інтерфейс Cloud III S Wireless (`VID_03F0&PID_06BE`, `UsagePage = 0x01C0`, `Usage = 0x0001`, 64-байтні пакети) у будь-якому USB-порту.
+3. **🔄 Спільне HID-опитування (раз на 15 секунд):** відкриває інтерфейс у спільному режимі (`FILE_SHARE_READ | FILE_SHARE_WRITE`), тому не заважає запущеному `NGENUITY3.exe`, і шле **read-only GET-запит** (`0C 02 03 01 00 02`):
+   - `byte[6] == 0x02` → 🟢 навушники **увімкнені** й підключені → чекає 3 с і запускає `NGENUITY3.exe`.
+   - `byte[6] == 0x00` або `0xFF` → 🔴 навушники **вимкнені** / сплять → після 2 послідовних перевірок закриває `NGENUITY3.exe` і завершує всі 3 `ngenuity3-srv-*`.
    - Тимчасові таймаути (`ReadError`) ігноруються, щоб випадковий збій сигналу не закрив програму.
-4. **Автоочищення «сиріт»:** якщо `NGENUITY3.exe` закрився чи впав, поки навушники увімкнені, скрипт після 2 перевірок автоматично прибиває залишки `ngenuity3-srv-*`.
+4. **🧹 Очищення «сиріт» і значків трею:** якщо `NGENUITY3.exe` закрився чи впав, поки навушники увімкнені, скрипт після 2 перевірок автоматично прибиває залишки `ngenuity3-srv-*`. Після завершення процесів скрипт оновлює класичний трей Windows (`ToolbarWindow32`), щоб прибирати «мертві» значки й не плодити дублікати. *(На Windows 11 22H2+ приховане меню переповнення використовує XAML, тому класичне очищення працює для видимої частини трею.)*
 
-**Витрати ресурсів:** ~0.0-0.1% CPU та ~50-70 МБ RAM.
+**⚡ Витрати ресурсів:** ~0.0-0.1% CPU та ~50-70 МБ RAM.
 
-> Протокол взято з відкритих проєктів [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) та [Sapd/HeadsetControl#486](https://github.com/Sapd/HeadsetControl/issues/486) і перевірено на реальній гарнітурі Cloud III S Wireless.
-
----
-
-### Вимоги
-
-- Windows 10 або Windows 11 (64-bit)
-- **Windows PowerShell 5.1** (вбудований у Windows) **або** **PowerShell 7+** - підтримуються обидва
-- HyperX Cloud III S Wireless (2.4 ГГц USB-донгл `VID_03F0&PID_06BE`)
-- Встановлений HyperX NGENUITY 3 Beta
-
-> Примітка: NGENUITY 3 Beta не підтримує роботу через Bluetooth, тому скрипт відстежує лише 2.4 ГГц USB-донгл.
+> 🔍 Протокол взято з відкритих проєктів [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) та [Sapd/HeadsetControl#486](https://github.com/Sapd/HeadsetControl/issues/486) і перевірено на реальній гарнітурі Cloud III S Wireless.
 
 ---
 
-### Встановлення та налаштування
+### 📋 Вимоги
+
+- 🪟 Windows 10 або Windows 11 (64-bit)
+- 💻 **Windows PowerShell 5.1** (вбудований у Windows) **або** **PowerShell 7+** - підтримуються обидва
+- 🎧 HyperX Cloud III S Wireless (2.4 ГГц USB-донгл `VID_03F0&PID_06BE`)
+- 🎛️ Встановлений HyperX NGENUITY 3 Beta
+
+> ℹ️ Примітка: NGENUITY 3 Beta не підтримує роботу через Bluetooth, тому скрипт відстежує лише 2.4 ГГц USB-донгл.
+
+---
+
+### 🚀 Встановлення та налаштування
 
 #### 1. Вкажи шлях до `NGENUITY3.exe`
 
@@ -159,10 +159,10 @@ $AppPath = "C:\Path\To\NGENUITY3.exe"
 
 | Змінна | За замовчуванням | Опис |
 | :--- | :---: | :--- |
-| `$PollIntervalSeconds` | `15` | Інтервал перевірки стану навушників по HID (у секундах). |
-| `$HeadsetConnectDelaySeconds` | `3` | Пауза після ввімкнення навушників перед запуском `NGENUITY3.exe`. |
-| `$OffCheckThreshold` | `2` | Кількість послідовних перевірок `OFF` перед закриттям NGENUITY3. |
-| `$OrphanCheckThreshold` | `2` | Кількість перевірок без `NGENUITY3.exe` перед примусовим завершенням `ngenuity3-srv-*`. |
+| `$PollIntervalSeconds` | `15` | ⏱️ Інтервал перевірки стану навушників по HID (у секундах). |
+| `$HeadsetConnectDelaySeconds` | `3` | ⏳ Пауза після ввімкнення навушників перед запуском `NGENUITY3.exe`. |
+| `$OffCheckThreshold` | `2` | 🔁 Кількість послідовних перевірок `OFF` перед закриттям NGENUITY3. |
+| `$OrphanCheckThreshold` | `2` | 🧹 Кількість перевірок без `NGENUITY3.exe` перед примусовим завершенням `ngenuity3-srv-*`. |
 
 #### 3. Вимкни власний автозапуск NGENUITY
 
@@ -176,24 +176,24 @@ powershell.exe -WindowStyle Hidden -ExecutionPolicy Bypass -File ".\hyperx-dongl
 
 #### 5. Автозапуск через Планувальник завдань (Task Scheduler)
 
-1. Натисни `Win + R`, введи `taskschd.msc` і натисни **Enter**.
+1. Натисни <kbd>Win</kbd> + <kbd>R</kbd>, введи `taskschd.msc` і натисни **Enter**.
 2. Натисни **Create Task...** (Створити завдання).
-3. Вкладка **General (Загальні):**
+3. 📌 Вкладка **General (Загальні):**
    - Назва: `Cloud3S NGENUITY Dongle Fix`
-   - За потреби познач **Run with highest privileges**.
-4. Вкладка **Triggers (Тригери):**
+   - За потреби познач **Run with highest privileges** 🛡️.
+4. ⏰ Вкладка **Triggers (Тригери):**
    - **New...** → **At log on** (Під час входу в систему).
-5. Вкладка **Actions (Дії):**
+5. ⚡ Вкладка **Actions (Дії):**
    - Дія: `Start a program`
    - Програма: `powershell.exe`
    - Аргументи: `-WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\Path\To\hyperx-dongle.ps1"`
    - Робоча папка (Start in): `C:\Path\To\`
-6. Вкладка **Conditions (Умови):**
+6. 🔋 Вкладка **Conditions (Умови):**
    - Зніми галочку **Start the task only if the computer is on AC power**.
-7. Натисни **OK**.
+7. ✅ Натисни **OK**.
 
 ---
 
-### Відмова від відповідальності
+### ⚠️ Відмова від відповідальності
 
 Неофіційний користувацький скрипт, не пов'язаний із HP чи HyperX. Він відправляє виключно read-only HID-запити типу `GET` (`0x01`) і не записує жодних налаштувань чи прошивки у навушники або донгл.

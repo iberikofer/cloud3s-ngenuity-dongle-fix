@@ -1,8 +1,9 @@
-# Watches the HyperX Cloud III S Wireless USB dongle (VID_03F0&PID_06BE) via Windows HID API.
+﻿# Watches the HyperX Cloud III S Wireless USB dongle (VID_03F0&PID_06BE) via Windows HID API.
 # - Queries the headset wireless link state every 15 seconds (read-only GET 0x02 on UsagePage 0x01C0).
 # - Starts NGENUITY3.exe only when the headset itself is powered ON and linked to the dongle.
 # - Closes NGENUITY3 and all 3 helper services when the headset turns OFF or the dongle disconnects.
 # - Cleans up orphaned ngenuity3-srv-* helpers if NGENUITY3.exe exits or crashes while the headset stays ON.
+# - Refreshes the Windows notification tray after closing NGENUITY3 to remove ghost icons.
 
 $ErrorActionPreference = "SilentlyContinue"
 
@@ -400,8 +401,151 @@ public static class HyperXCloud3SHid
 '@
 }
 
+if (-not ([System.Management.Automation.PSTypeName]'HyperXTrayRefresher').Type) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class HyperXTrayRefresher
+{
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr FindWindowEx(IntPtr parentHandle, IntPtr childAfter, string className, string windowTitle);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam, uint fuFlags, uint uTimeout, out IntPtr lpdwResult);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    private const uint WM_MOUSEMOVE = 0x0200;
+    private const uint WM_MOUSELEAVE = 0x02A3;
+    private const uint TB_BUTTONCOUNT = 0x0418;
+    private const uint SMTO_ABORTIFHUNG = 0x0002;
+
+    public static int RefreshTray()
+    {
+        int removedTotal = 0;
+        try
+        {
+            IntPtr hTray = FindWindow("Shell_TrayWnd", null);
+            if (hTray != IntPtr.Zero)
+                removedTotal += RefreshTrayParent(hTray);
+
+            IntPtr hSecTray = IntPtr.Zero;
+            while ((hSecTray = FindWindowEx(IntPtr.Zero, hSecTray, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero)
+                removedTotal += RefreshTrayParent(hSecTray);
+
+            IntPtr hOverflow = FindWindow("NotifyIconOverflowWindow", null);
+            if (hOverflow != IntPtr.Zero)
+                removedTotal += RefreshChildToolbars(hOverflow);
+        }
+        catch {}
+        return removedTotal;
+    }
+
+    private static int RefreshTrayParent(IntPtr hTray)
+    {
+        int removed = 0;
+        IntPtr hNotify = FindWindowEx(hTray, IntPtr.Zero, "TrayNotifyWnd", null);
+        if (hNotify != IntPtr.Zero)
+        {
+            IntPtr hSysPager = FindWindowEx(hNotify, IntPtr.Zero, "SysPager", null);
+            if (hSysPager != IntPtr.Zero)
+                removed += RefreshChildToolbars(hSysPager);
+            removed += RefreshChildToolbars(hNotify);
+        }
+        return removed;
+    }
+
+    private static int RefreshChildToolbars(IntPtr hParent)
+    {
+        int removed = 0;
+        IntPtr hTool = IntPtr.Zero;
+        while ((hTool = FindWindowEx(hParent, hTool, "ToolbarWindow32", null)) != IntPtr.Zero)
+            removed += RefreshToolbar(hTool);
+        return removed;
+    }
+
+    private static int GetButtonCount(IntPtr hTool)
+    {
+        IntPtr res;
+        if (SendMessageTimeout(hTool, TB_BUTTONCOUNT, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 100, out res) != IntPtr.Zero)
+            return res.ToInt32();
+        return -1;
+    }
+
+    private static int RefreshToolbar(IntPtr hTool)
+    {
+        int totalRemoved = 0;
+        if (GetButtonCount(hTool) <= 0)
+            return 0;
+
+        RECT rect;
+        if (!GetClientRect(hTool, out rect))
+            return 0;
+
+        int width = rect.Right > 0 ? rect.Right : 320;
+        int height = rect.Bottom > 0 ? rect.Bottom : 320;
+
+        for (int pass = 0; pass < 5; pass++)
+        {
+            int beforeCount = GetButtonCount(hTool);
+            // Sweep bottom-to-top, right-to-left so removing a ghost icon does not shift unchecked icons behind the scan
+            for (int y = height - 1; y >= 0; y -= 6)
+            {
+                for (int x = width - 1; x >= 0; x -= 6)
+                {
+                    IntPtr lParam = (IntPtr)((y << 16) | (x & 0xFFFF));
+                    IntPtr dummy;
+                    SendMessageTimeout(hTool, WM_MOUSEMOVE, IntPtr.Zero, lParam, SMTO_ABORTIFHUNG, 100, out dummy);
+                }
+            }
+            IntPtr leaveRes;
+            SendMessageTimeout(hTool, WM_MOUSELEAVE, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 100, out leaveRes);
+
+            int afterCount = GetButtonCount(hTool);
+            if (beforeCount >= 0 && afterCount >= 0 && beforeCount > afterCount)
+            {
+                totalRemoved += (beforeCount - afterCount);
+                if (GetClientRect(hTool, out rect) && rect.Right > 0 && rect.Bottom > 0)
+                {
+                    width = rect.Right;
+                    height = rect.Bottom;
+                }
+                continue;
+            }
+            break;
+        }
+        return totalRemoved;
+    }
+}
+'@
+}
+
 $script:orphanChecks = 0
 $script:offChecks = 0
+
+function Invoke-TrayCleanup {
+    try {
+        Start-Sleep -Milliseconds 600
+        $null = [HyperXTrayRefresher]::RefreshTray()
+        Start-Sleep -Milliseconds 800
+        $null = [HyperXTrayRefresher]::RefreshTray()
+    }
+    catch {}
+}
 
 function Start-Ngenuity {
     if (-not (Test-Path $AppPath)) {
@@ -436,8 +580,25 @@ function Stop-Ngenuity {
         Start-Sleep -Seconds 3
     }
 
+    $hadProcesses = $false
     foreach ($name in $ProcessNames) {
-        Get-Process -Name $name -ErrorAction SilentlyContinue | Stop-Process -Force
+        $procs = Get-Process -Name $name -ErrorAction SilentlyContinue
+        if ($procs) {
+            $hadProcesses = $true
+            $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+            foreach ($p in $procs) {
+                try {
+                    if (-not $p.HasExited) {
+                        $null = $p.WaitForExit(3000)
+                    }
+                }
+                catch {}
+            }
+        }
+    }
+
+    if ($hadProcesses) {
+        Invoke-TrayCleanup
     }
 
     $script:orphanChecks = 0
@@ -467,8 +628,20 @@ function Stop-OrphanedServices {
     $script:orphanChecks++
     if ($script:orphanChecks -ge $OrphanCheckThreshold) {
         foreach ($name in $ServiceProcessNames) {
-            Get-Process -Name $name -ErrorAction SilentlyContinue | Stop-Process -Force
+            $procs = Get-Process -Name $name -ErrorAction SilentlyContinue
+            if ($procs) {
+                $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+                foreach ($p in $procs) {
+                    try {
+                        if (-not $p.HasExited) {
+                            $null = $p.WaitForExit(3000)
+                        }
+                    }
+                    catch {}
+                }
+            }
         }
+        Invoke-TrayCleanup
         $script:orphanChecks = 0
     }
 }
