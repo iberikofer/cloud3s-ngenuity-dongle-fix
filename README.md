@@ -20,7 +20,7 @@ When using the **HyperX Cloud III S Wireless** with the 2.4 GHz USB dongle (`VID
 
 ## ⚙️ How It Works
 
-The script uses the native Windows HID API (`kernel32.dll` + `hid.dll` + `setupapi.dll`) via an embedded C# helper (`Add-Type`) — **no Python, drivers, or third-party packages required**.
+The script uses the native Windows HID API (`kernel32.dll` + `hid.dll` + `setupapi.dll`) via an embedded C# helper (`Add-Type`) inside **a single `.ps1` file** — **no Python, drivers, `.exe` builds, or third-party packages required**.
 
 1. **💤 Zero idle load when unplugged:** Uses `Win32_DeviceChangeEvent` to react immediately when the USB dongle is plugged in or removed.
 2. **🔌 Dynamic USB port detection:** Finds the Cloud III S Wireless vendor-specific HID interface (`VID_03F0&PID_06BE`, `UsagePage = 0x01C0`, `Usage = 0x0001`, 64-byte reports) across any USB port.
@@ -33,8 +33,19 @@ The script uses the native Windows HID API (`kernel32.dll` + `hid.dll` + `setupa
 **⚡ Resource usage:** ~0.0-0.1% CPU and ~50-70 MB RAM (a single PowerShell host).
 
 > 🔍 Protocol reference: [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) and [Sapd/HeadsetControl#486](https://github.com/Sapd/HeadsetControl/issues/486). Read-only `GET 0x02` behavior was verified directly on Windows with Cloud III S Wireless.
->
-> 💡 **Bonus tip:** Check out [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) — a neat web-based tool that lets you configure your Cloud III S Wireless without installing NGENUITY at all, and inspect/test raw device logs. Very handy for owners of this headset!
+
+## ✨ Why This Script? (vs. Alternatives)
+
+Most community tools for this headset aim to **replace** NGENUITY completely rather than tame it:
+
+| Tool | What it does | When to pick it |
+| :--- | :--- | :--- |
+| **[cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control)** | Browser (WebHID) / Python CLI configurator & raw log tester | You want to uninstall NGENUITY completely |
+| **[hyperx-battery-logger](https://github.com/OZX-OG/hyperx-battery-logger)** | Python battery & charging history logger | You only want battery tracking |
+| **[HyperHeadset](https://github.com/LennardKittner/HyperHeadset)** | Rust tray app for battery, mute key, and EQ (mainly Linux) | You want a cross-platform NGENUITY replacement |
+| **HyperXAudioGuard** | Blocks NGENUITY virtual audio endpoints & fixes audio routing | You hit broken audio routing after sleep/disconnect |
+| **Typical PnP scripts** | Check `Get-PnpDevice` / `Win32_SoundDevice` | Doesn't detect Cloud III S power state (dongle always stays `OK`) |
+| **This script** | All-in-one `.ps1` fix: real headset ON/OFF detection via dongle, auto-launch/close of **NGENUITY 3 BETA**, killing orphaned `ngenuity3-srv-*` services, and tray icon cleanup | You want to **keep NGENUITY 3 BETA** running only when needed — with one script fixing its CPU drain, hangs, and leftover icons |
 
 ---
 
@@ -126,7 +137,7 @@ This is an unofficial community workaround not affiliated with HP or HyperX. It 
 
 ### ⚙️ Як це працює
 
-Скрипт звертається напряму до штатного Windows HID API (`kernel32.dll`, `hid.dll`, `setupapi.dll`) через вбудований C#-клас (`Add-Type`) - **без Python, драйверів чи сторонніх пакетів**.
+Скрипт звертається напряму до штатного Windows HID API (`kernel32.dll`, `hid.dll`, `setupapi.dll`) через вбудований C#-клас (`Add-Type`) у **одному `.ps1`-файлі** - **без Python, драйверів, `.exe`-білдів чи сторонніх пакетів**.
 
 1. **💤 Нульове навантаження без донгла:** підписка на `Win32_DeviceChangeEvent` миттєво реагує на вставлення або виймання USB-донгла.
 2. **🔌 Динамічний пошук USB-порту:** сам знаходить інтерфейс Cloud III S Wireless (`VID_03F0&PID_06BE`, `UsagePage = 0x01C0`, `Usage = 0x0001`, 64-байтні пакети) у будь-якому USB-порту.
@@ -139,8 +150,19 @@ This is an unofficial community workaround not affiliated with HP or HyperX. It 
 **⚡ Витрати ресурсів:** ~0.0-0.1% CPU та ~50-70 МБ RAM.
 
 > 🔍 Протокол взято з відкритих проєктів [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) та [Sapd/HeadsetControl#486](https://github.com/Sapd/HeadsetControl/issues/486) і перевірено на реальній гарнітурі Cloud III S Wireless.
->
-> 💡 **Корисна порада:** також зверніть увагу на проєкт [Tomlacko/cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) — це зручний веб-інструмент, який дозволяє налаштовувати Cloud III S Wireless взагалі без встановлення NGENUITY, а також дивитися й тестувати логи. Може стати у пригоді власникам цих навушників!
+
+### ✨ Чим відрізняється від альтернатив
+
+Більшість утиліт для цієї гарнітури намагаються **замінити** NGENUITY, а не приборкати її:
+
+| Інструмент | Що робить | Коли краще обрати |
+| :--- | :--- | :--- |
+| **[cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control)** | Веб-інструмент (WebHID) / Python CLI для налаштувань і логів | Хочете повністю видалити NGENUITY |
+| **[hyperx-battery-logger](https://github.com/OZX-OG/hyperx-battery-logger)** | Python-логер батареї та зарядки | Потрібна лише історія заряду |
+| **[HyperHeadset](https://github.com/LennardKittner/HyperHeadset)** | Rust-клієнт у треї (батарея, mute, EQ; переважно Linux) | Потрібна кросплатформна заміна NGENUITY |
+| **HyperXAudioGuard** | Блокує віртуальні аудіопристрої NGENUITY та лагодить маршрутизацію звуку | Зникає звук після сну або відключення |
+| **Типові PnP-скрипти** | Перевіряють `Get-PnpDevice` / `Win32_SoundDevice` | Не бачать реальний стан Cloud III S (донгл завжди у стані `OK`) |
+| **Цей скрипт** | Усе в одному `.ps1`: реальна перевірка ON/OFF навушників через донгл, автозапуск/закриття **NGENUITY 3 BETA**, прибирання завислих `ngenuity3-srv-*` і «мертвих» іконок трею | Хочете **лишити NGENUITY 3 BETA**, щоб вона працювала лише коли треба — і одним скриптом вирішити проблеми з CPU, зависаннями та дублікатами в треї |
 
 ---
 
