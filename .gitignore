@@ -1,0 +1,10 @@
+# Logs and temporary files
+*.log
+*_log.txt
+
+# Windows metadata
+Thumbs.db
+Desktop.ini
+
+# Editor configuration
+.vscode/
