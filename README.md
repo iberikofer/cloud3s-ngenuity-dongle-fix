@@ -1,6 +1,6 @@
 # 🎧 cloud3s-ngenuity-dongle-fix
 
-Automatic **HyperX Cloud III S Wireless** ([headset website](https://row.hyperx.com/products/hyperx-cloud-iii-s-wireless-gaming-headset)) headset link monitor for Windows that fixes high CPU usage, background crashes, ghost tray icons, and hanging helper services caused by **HyperX NGENUITY 3 Beta** when using the 2.4 GHz USB dongle.
+Automatic **HyperX Cloud III S Wireless** ([headset website](https://row.hyperx.com/products/hyperx-cloud-iii-s-wireless-gaming-headset)) headset link monitor for Windows that fixes high CPU usage, background crashes, ghost tray icons, and hanging helper services caused by **HyperX NGENUITY 3 BETA** when using the 2.4 GHz USB dongle.
 
 > 🌐 **Language:** English below · [Українською нижче](#-cloud3s-ngenuity-dongle-fix-українська-версія)
 
@@ -8,11 +8,15 @@ Automatic **HyperX Cloud III S Wireless** ([headset website](https://row.hyperx.
 
 ## 🛠️ Problems This Script Solves
 
-When using the **HyperX Cloud III S Wireless** with the 2.4 GHz USB dongle (`VID_03F0&PID_06BE`) and **NGENUITY 3 Beta**:
+When using the **HyperX Cloud III S Wireless** with the 2.4 GHz USB dongle (`VID_03F0&PID_06BE`) and **NGENUITY 3 BETA**:
 
 1. **📡 Dongle stays "connected" even when the headset is off:** Windows keeps the USB dongle and its audio endpoints in `OK` state at all times, so standard PnP/USB watchers cannot tell whether the headset itself is actually powered on.
-2. **🔥 High CPU usage & laptop fan noise:** `ngenuity3-srv-audio-engine.exe` in NGENUITY 3 Beta (observed on v1.7.0.0) can spin continuously (~25-30% CPU / *Very high* power usage) even when the headset is off or Mic Monitoring is disabled.
+2. **🔥 High CPU usage & power drain:** `ngenuity3-srv-audio-engine.exe` in NGENUITY 3 BETA (observed on v1.7.0.0) can spin continuously (~25-30% CPU / *Very high* power usage) even when the headset is off or Mic Monitoring is disabled.
 3. **👻 Orphaned services & ghost tray icons:** When `NGENUITY3.exe` freezes (*not responding* / `Application Hang`) or gets force-closed, its 3 helper processes (`ngenuity3-srv-audio-engine`, `ngenuity3-srv-communication-hub`, `ngenuity3-srv-light-engine`) keep running indefinitely and leave duplicate ghost icons in the system tray.
+4. **🙌 No manual launch/cleanup routine:** You no longer have to open NGENUITY manually every time you connect the headset or hunt down CPU- and power-hungry leftover processes when you turn it off.
+
+> [!NOTE]
+> This script is built specifically for **NGENUITY 3 BETA**. In my experience connecting via the dongle, you **must** click **"Switch to Cloud III S"** every time you power on the headset because without it the headset will not connect to the dongle — and I assume other users of the BETA version run into the same behavior.
 
 ## ⚙️ How It Works
 
@@ -37,9 +41,9 @@ The script uses the native Windows HID API (`kernel32.dll` + `hid.dll` + `setupa
 - 🪟 Windows 10 or Windows 11 (64-bit)
 - 💻 **Windows PowerShell 5.1** (built into Windows) **or** **PowerShell 7+** — both are supported
 - 🎧 HyperX Cloud III S Wireless (2.4 GHz USB dongle `VID_03F0&PID_06BE`)
-- 🎛️ HyperX NGENUITY 3 Beta installed
+- 🎛️ HyperX NGENUITY 3 BETA installed
 
-> ℹ️ Note: Bluetooth connection is not supported by NGENUITY 3 Beta, so this script only monitors the 2.4 GHz USB dongle.
+> ℹ️ Note: Bluetooth connection is not supported by NGENUITY 3 BETA, so this script only monitors the 2.4 GHz USB dongle.
 
 ---
 
@@ -102,17 +106,21 @@ This is an unofficial community workaround not affiliated with HP or HyperX. It 
 
 ## 🇺🇦 cloud3s-ngenuity-dongle-fix (Українська версія)
 
-Автоматичний скрипт-монітор підключення навушників **HyperX Cloud III S Wireless** ([сторінка навушників](https://row.hyperx.com/products/hyperx-cloud-iii-s-wireless-gaming-headset)) для Windows, який вирішує проблему високого навантаження на процесор, зависань, «мертвих» значків у треї та «осиротілих» фонових сервісів **HyperX NGENUITY 3 Beta** під час роботи через 2.4 ГГц USB-донгл.
+Автоматичний скрипт-монітор підключення навушників **HyperX Cloud III S Wireless** ([сторінка навушників](https://row.hyperx.com/products/hyperx-cloud-iii-s-wireless-gaming-headset)) для Windows, який вирішує проблему високого навантаження на процесор, зависань, «мертвих» значків у треї та «осиротілих» фонових сервісів **HyperX NGENUITY 3 BETA** під час роботи через 2.4 ГГц USB-донгл.
 
 ---
 
 ### 🛠️ Які проблеми вирішує скрипт
 
-Під час використання **HyperX Cloud III S Wireless** через USB-донгл (`VID_03F0&PID_06BE`) з **NGENUITY 3 Beta**:
+Під час використання **HyperX Cloud III S Wireless** через USB-донгл (`VID_03F0&PID_06BE`) з **NGENUITY 3 BETA**:
 
 1. **📡 Донгл завжди «підключений», навіть коли навушники вимкнені:** Windows тримає USB-донгл та аудіопристрої у стані `OK`, тому звичайні скрипти через PnP/USB не можуть зрозуміти, чи увімкнені самі навушники.
-2. **🔥 Високе навантаження на CPU і шум кулерів:** сервіс `ngenuity3-srv-audio-engine.exe` у NGENUITY 3 Beta (помічено на версії `1.7.0.0`) здатен постійно забирати ~25-30% процесора (*Very high* power usage) навіть тоді, коли навушники вимкнені або `Mic Monitoring` вимкнений.
+2. **🔥 Високе навантаження на CPU та енергоспоживання:** сервіс `ngenuity3-srv-audio-engine.exe` у NGENUITY 3 BETA (помічено на версії `1.7.0.0`) здатен постійно забирати ~25-30% процесора (*Very high* power usage) навіть тоді, коли навушники вимкнені або `Mic Monitoring` вимкнений.
 3. **👻 Завислі сервіси та дублікати значків у треї:** коли `NGENUITY3.exe` зависає (*not responding* / `Application Hang`) або примусово закривається, три його сервіси (`ngenuity3-srv-audio-engine`, `ngenuity3-srv-communication-hub`, `ngenuity3-srv-light-engine`) лишаються працювати годинами, а в треї лишаються «мертві» іконки (які плодяться при повторному запуску).
+4. **🙌 Без ручного запуску й закриття:** більше не потрібно щоразу вручну відкривати програму при підключенні навушників або закривати саму програму й залишкові процеси, що навантажують CPU та батарею.
+
+> [!NOTE]
+> Скрипт зроблений саме під **NGENUITY 3 BETA**. З мого досвіду підключення через донгл, кнопку **"Switch to Cloud III S"** потрібно обов'язково натискати щоразу при увімкненні навушників, бо без цього кліка навушники не підключаться до донгла - думаю, у інших користувачів БЕТА-версії застосунку поведінка така сама.
 
 ### ⚙️ Як це працює
 
@@ -137,9 +145,9 @@ This is an unofficial community workaround not affiliated with HP or HyperX. It 
 - 🪟 Windows 10 або Windows 11 (64-bit)
 - 💻 **Windows PowerShell 5.1** (вбудований у Windows) **або** **PowerShell 7+** - підтримуються обидва
 - 🎧 HyperX Cloud III S Wireless (2.4 ГГц USB-донгл `VID_03F0&PID_06BE`)
-- 🎛️ Встановлений HyperX NGENUITY 3 Beta
+- 🎛️ Встановлений HyperX NGENUITY 3 BETA
 
-> ℹ️ Примітка: NGENUITY 3 Beta не підтримує роботу через Bluetooth, тому скрипт відстежує лише 2.4 ГГц USB-донгл.
+> ℹ️ Примітка: NGENUITY 3 BETA не підтримує роботу через Bluetooth, тому скрипт відстежує лише 2.4 ГГц USB-донгл.
 
 ---
 

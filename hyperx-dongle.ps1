@@ -1,9 +1,11 @@
-﻿# Watches the HyperX Cloud III S Wireless USB dongle (VID_03F0&PID_06BE) via Windows HID API.
+# Watches the HyperX Cloud III S Wireless USB dongle (VID_03F0&PID_06BE) via Windows HID API.
 # - Queries the headset wireless link state every 15 seconds (read-only GET 0x02 on UsagePage 0x01C0).
 # - Starts NGENUITY3.exe only when the headset itself is powered ON and linked to the dongle.
 # - Closes NGENUITY3 and all 3 helper services when the headset turns OFF or the dongle disconnects.
 # - Cleans up orphaned ngenuity3-srv-* helpers if NGENUITY3.exe exits or crashes while the headset stays ON.
 # - Refreshes the Windows notification tray after closing NGENUITY3 to remove ghost icons.
+# - Removes the need to manually launch NGENUITY 3 BETA on headset connect or kill leftover CPU-/power-hungry services on disconnect.
+#   (Built specifically for NGENUITY 3 BETA: in my experience, you must click "Switch to Cloud III S" each time you power on the headset so it connects to the dongle.)
 
 $ErrorActionPreference = "SilentlyContinue"
 
