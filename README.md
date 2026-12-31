@@ -1,6 +1,6 @@
 # 🎧 cloud3s-ngenuity-dongle-fix
 
-Automatic **HyperX Cloud III S Wireless** headset link monitor for Windows that fixes high CPU usage, background crashes, ghost tray icons, and hanging helper services caused by **HyperX NGENUITY 3 Beta** when using the 2.4 GHz USB dongle.
+Automatic **HyperX Cloud III S Wireless** ([headset website](https://row.hyperx.com/products/hyperx-cloud-iii-s-wireless-gaming-headset)) headset link monitor for Windows that fixes high CPU usage, background crashes, ghost tray icons, and hanging helper services caused by **HyperX NGENUITY 3 Beta** when using the 2.4 GHz USB dongle.
 
 > 🌐 **Language:** English below · [Українською нижче](#-cloud3s-ngenuity-dongle-fix-українська-версія)
 
@@ -102,7 +102,7 @@ This is an unofficial community workaround not affiliated with HP or HyperX. It 
 
 ## 🇺🇦 cloud3s-ngenuity-dongle-fix (Українська версія)
 
-Автоматичний скрипт-монітор підключення навушників **HyperX Cloud III S Wireless** для Windows, який вирішує проблему високого навантаження на процесор, зависань, «мертвих» значків у треї та «осиротілих» фонових сервісів **HyperX NGENUITY 3 Beta** під час роботи через 2.4 ГГц USB-донгл.
+Автоматичний скрипт-монітор підключення навушників **HyperX Cloud III S Wireless** ([сторінка навушників](https://row.hyperx.com/products/hyperx-cloud-iii-s-wireless-gaming-headset)) для Windows, який вирішує проблему високого навантаження на процесор, зависань, «мертвих» значків у треї та «осиротілих» фонових сервісів **HyperX NGENUITY 3 Beta** під час роботи через 2.4 ГГц USB-донгл.
 
 ---
 
